@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.kazmi.dev.android360.panaroma.view"
+    namespace = "com.kazmi.dev.android360.panorama.view"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.kazmi.dev.android360.panaroma.view"
+        applicationId = "com.kazmi.dev.android360.panorama.view"
         minSdk = 29
         targetSdk = 37
         versionCode = 1
