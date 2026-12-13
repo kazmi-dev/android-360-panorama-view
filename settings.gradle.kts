@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MyPanaromaView"
+rootProject.name = "MyPanoramaView"
 include(":app")
-include(":panaroma")
+include(":panorama")
