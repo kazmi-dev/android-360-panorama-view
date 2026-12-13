@@ -22,7 +22,6 @@ android {
 }
 
 dependencies {
-    // Exposed so Compose users get PanoramaConfig, PanoramaSource and friends automatically.
     api(project(":panorama-xml"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

@@ -1,3 +1,8 @@
+/**
+ * Kazmi Dev
+ *
+ * PanoramaImageLoader: decodes URLs, files, resources and bitmaps off the main thread.
+ */
 package com.kazmi.dev.android360.panorama.xml
 
 import android.content.Context
@@ -14,9 +19,7 @@ import java.nio.ByteBuffer
 import kotlin.coroutines.coroutineContext
 import kotlin.math.max
 
-/** Decodes a [PanoramaSource] into a software bitmap of at most [maxDimension] on its longest side. */
 internal object PanoramaImageLoader {
-
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
 
@@ -37,7 +40,6 @@ internal object PanoramaImageLoader {
         }
     }
 
-    /** A hardware bitmap can't be uploaded through GLUtils, so copy it to normal memory. */
     fun ensureSoftware(bitmap: Bitmap): Bitmap {
         require(!bitmap.isRecycled) { "Bitmap is recycled" }
         return if (bitmap.config == Bitmap.Config.HARDWARE) {
