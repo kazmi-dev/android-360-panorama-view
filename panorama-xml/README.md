@@ -8,7 +8,7 @@ Using Jetpack Compose? Use [`panorama-compose`](../panorama-compose/README.md), 
 
 ```kotlin
 dependencies {
-    implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-xml:<version>")
+    implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-xml:1.0.0")
 }
 ```
 
@@ -104,3 +104,7 @@ view.config = PanoramaConfig(maxFovDeg = 90f, invertDrag = true)
 - Don't recycle a bitmap you passed in while it is shown.
 - TalkBack can turn, look and zoom the view; set `contentDescription` for a label.
 - The gyro follows heading and tilt only; the horizon doesn't roll with the phone.
+
+## License
+
+MIT. See [LICENSE](../LICENSE).

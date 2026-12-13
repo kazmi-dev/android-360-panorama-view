@@ -8,7 +8,7 @@ Need classic XML views instead? Use [`panorama-xml`](../panorama-xml/README.md).
 
 ```kotlin
 dependencies {
-    implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-compose:<version>")
+    implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-compose:1.0.0")
 }
 ```
 
@@ -111,3 +111,7 @@ Panorama360(
 - Use `Modifier.fillMaxSize()` or give the viewer a size.
 - Don't recycle a bitmap you passed in while it is shown.
 - The gyro follows heading and tilt only; the horizon doesn't roll with the phone.
+
+## License
+
+MIT. See [LICENSE](../LICENSE).

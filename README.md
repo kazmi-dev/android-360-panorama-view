@@ -4,16 +4,18 @@ Interactive 360° panorama viewer for Android. Drag, fling, pinch and double-tap
 
 **Features:** gyroscope mode · auto-rotate · full camera control · configurable zoom and gestures · crossfade between images · load, error and ready callbacks · state saved across rotation · TalkBack support
 
+**Latest version: 1.0.0**
+
 ## Install
 
 `minSdk 29`. Pick one module:
 
 ```kotlin
 // Jetpack Compose
-implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-compose:<version>")
+implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-compose:1.0.0")
 
 // XML / classic views
-implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-xml:<version>")
+implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-xml:1.0.0")
 ```
 
 `panorama-compose` includes `panorama-xml`; the XML module has no Compose dependency.
@@ -74,3 +76,7 @@ A 2:1 image wraps the full sphere, a wider strip wraps 360°, and any other phot
 - [panorama-xml](panorama-xml/README.md): callbacks, controls, XML attributes
 
 `:app` is a sample app module.
+
+## License
+
+MIT. Free for personal and commercial use. See [LICENSE](LICENSE).
