@@ -6,6 +6,20 @@ Need classic XML views instead? Use [`panorama-xml`](../panorama-xml/README.md).
 
 ## Install
 
+Add JitPack to `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+}
+```
+
+Then add the dependency:
+
 ```kotlin
 dependencies {
     implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-compose:1.0.2")
