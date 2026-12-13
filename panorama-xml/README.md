@@ -6,6 +6,20 @@ Using Jetpack Compose? Use [`panorama-compose`](../panorama-compose/README.md), 
 
 ## Install
 
+Add JitPack to `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+}
+```
+
+Then add the dependency:
+
 ```kotlin
 dependencies {
     implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-xml:1.0.2")

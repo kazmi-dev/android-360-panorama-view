@@ -8,7 +8,21 @@ Interactive 360° panorama viewer for Android. Drag, fling, pinch and double-tap
 
 ## Install
 
-`minSdk 29`. Pick one module:
+`minSdk 29`.
+
+Add JitPack to `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+}
+```
+
+Then pick one module:
 
 ```kotlin
 // Jetpack Compose
