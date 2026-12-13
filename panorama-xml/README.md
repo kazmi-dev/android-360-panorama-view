@@ -8,7 +8,7 @@ Using Jetpack Compose? Use [`panorama-compose`](../panorama-compose/README.md), 
 
 ```kotlin
 dependencies {
-    implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-xml:1.0.0")
+    implementation("com.github.kazmi-dev.android-360-panorama-view:panorama-xml:1.0.2")
 }
 ```
 
