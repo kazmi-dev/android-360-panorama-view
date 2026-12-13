@@ -1,3 +1,8 @@
+/**
+ * Kazmi Dev
+ *
+ * PanoramaRenderer: OpenGL renderer that draws the panorama on its own thread.
+ */
 package com.kazmi.dev.android360.panorama.xml
 
 import android.graphics.Bitmap
@@ -24,26 +29,10 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.tan
 
-/**
- * Owns a dedicated GL thread that renders a panorama onto a TextureView's SurfaceTexture.
- *
- * Instead of texturing a sphere mesh, a single full-screen quad is drawn and the fragment shader
- * casts a ray per pixel and converts it to longitude/latitude. That gives an exact rectilinear
- * projection with no mesh seams or pole pinching, at a cost of two trig calls per pixel. Images
- * covering only part of the sphere ([PanoramaCoverage]) are mapped onto that patch; the rest
- * shows the background colour.
- *
- * Rendering is on demand: a frame is drawn only when the camera or image changes (and every
- * frame while a crossfade runs). One instance serves one SurfaceTexture, from
- * [onSurfaceAvailable] until [release].
- */
 internal class PanoramaRenderer(private val listener: Listener) {
-
     interface Listener {
-        /** The image with this [generation] is on screen. Called on the main thread. */
         fun onImageDisplayed(generation: Int)
 
-        /** Setting up GL or uploading the image failed. Called on the main thread. */
         fun onRenderError(error: Throwable)
     }
 
@@ -108,7 +97,6 @@ internal class PanoramaRenderer(private val listener: Listener) {
     @Volatile private var camera = PanoramaCamera(0f, 0f, 1f)
     @Volatile private var backgroundColor = 0xFF121212.toInt()
 
-    // Everything below is touched only on the GL thread.
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
     private var eglConfig: EGLConfig? = null
@@ -133,7 +121,6 @@ internal class PanoramaRenderer(private val listener: Listener) {
     private var textureHandle = 0
     private var prevTextureHandle = 0
 
-    /** Latest image; kept so it can be re-uploaded if the surface (and GL context) is recreated. */
     private var image: Bitmap? = null
     private var imageUploaded = false
     private var coverage = PanoramaCoverage.Resolved(TWO_PI_F, PI_F)
@@ -177,12 +164,6 @@ internal class PanoramaRenderer(private val listener: Listener) {
         handler.post { drawFrame() }
     }
 
-    /**
-     * Takes ownership of [bitmap]; it must be a software (non-HARDWARE) bitmap. Passing the
-     * [camera] to use with it keeps the new image from ever being drawn with the old camera.
-     * [fadeMs] > 0 crossfades from the image currently shown. [generation] is echoed back to
-     * [Listener.onImageDisplayed] once the image is on screen.
-     */
     fun setImage(
         bitmap: Bitmap?,
         camera: PanoramaCamera? = null,
@@ -211,10 +192,6 @@ internal class PanoramaRenderer(private val listener: Listener) {
         }
     }
 
-    /**
-     * Tears down EGL, then releases [surfaceTexture] (only safe once no EGL surface targets it)
-     * and stops the GL thread. A renderer lives for exactly one surface.
-     */
     fun release(surfaceTexture: SurfaceTexture) {
         handler.post {
             releaseEgl()
@@ -295,8 +272,7 @@ internal class PanoramaRenderer(private val listener: Listener) {
         GLES20.glGenTextures(2, textureIds, 0)
         for (id in textureIds) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, id)
-            // No mipmaps: at viewer FOVs the texture is always magnified, and skipping mipmaps also
-            // avoids the derivative artefact that atan() would otherwise cause along the 180° seam.
+
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
@@ -354,7 +330,6 @@ internal class PanoramaRenderer(private val listener: Listener) {
 
         val crossfade = pendingFadeMs > 0 && hasTexture
         if (crossfade) {
-            // The texture on screen becomes the "previous" one; the other slot receives the new image.
             previousCoverage = coverageOnScreen
             hasPrevious = true
             currentIndex = 1 - currentIndex
@@ -396,7 +371,6 @@ internal class PanoramaRenderer(private val listener: Listener) {
         }
     }
 
-    /** Coverage of the image in the current texture slot; [coverage] is the one waiting to upload. */
     private var coverageOnScreen = coverage
 
     private fun drawFrame() {
@@ -422,7 +396,7 @@ internal class PanoramaRenderer(private val listener: Listener) {
                 if (t >= 1f) {
                     hasPrevious = false
                 } else {
-                    mix = t * t * (3f - 2f * t) // smoothstep
+                    mix = t * t * (3f - 2f * t)
                     fading = true
                 }
             }
@@ -476,7 +450,7 @@ internal class PanoramaRenderer(private val listener: Listener) {
         if (eglDisplay == EGL14.EGL_NO_DISPLAY) return
         EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
         if (eglSurface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(eglDisplay, eglSurface)
-        // Destroying the context frees the program and textures with it.
+
         if (eglContext != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(eglDisplay, eglContext)
         EGL14.eglReleaseThread()
         EGL14.eglTerminate(eglDisplay)

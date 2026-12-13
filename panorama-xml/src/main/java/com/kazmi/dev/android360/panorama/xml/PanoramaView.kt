@@ -1,3 +1,8 @@
+/**
+ * Kazmi Dev
+ *
+ * PanoramaView: interactive 360° panorama viewer for XML and code. Handles gestures, image loading, gyro, auto-rotate and camera control.
+ */
 package com.kazmi.dev.android360.panorama.xml
 
 import android.animation.ValueAnimator
@@ -30,30 +35,11 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.tan
 
-/**
- * Interactive viewer for panoramas and ordinary photos, usable from XML or code.
- *
- * Built on [TextureView] rather than a SurfaceView/GLSurfaceView so it composes like any other
- * view: it can fade, sit under overlays and live inside a ViewPager2 page without z-order or
- * punch-through issues. Rendering happens on [PanoramaRenderer]'s own GL thread, on demand only.
- *
- * - **Images:** [load] a [PanoramaSource] (URL, Uri, file, resource, bitmap), or call
- *   [setPanorama] with a bitmap. Full 2:1 equirectangular images wrap all the way round; other
- *   images cover only part of the sphere and the camera stops at their edges ([PanoramaCoverage]).
- * - **Gestures:** drag to look around (the image tracks the finger), fling, pinch to zoom,
- *   double-tap to toggle zoom. Each can be switched off through [config].
- * - **Motion:** [isGyroEnabled] steers by moving the phone; [isAutoRotateEnabled] slowly spins
- *   the view while idle.
- * - **Camera:** read [yaw], [pitch], [fov]; drive them with [setCamera], [lookAt], [turnTo],
- *   [zoomTo] and [resetCamera]. The camera survives rotation and process death.
- * - **Feedback:** [onLoadStateChanged], [onImageDisplayed], [onError], [onCameraChanged].
- */
 class PanoramaView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) : TextureView(context, attrs, defStyleAttr) {
-
     private val twoPi = (2.0 * PI).toFloat()
 
     private var renderer: PanoramaRenderer? = null
@@ -61,7 +47,6 @@ class PanoramaView @JvmOverloads constructor(
     private var imageCoverage = PanoramaCoverage.Resolved(twoPi, PI.toFloat())
     private var imageGeneration = 0
 
-    /** Tuning knobs; assigning applies them immediately and re-clamps the camera. */
     var config: PanoramaConfig = PanoramaConfig()
         set(value) {
             field = value
@@ -72,45 +57,33 @@ class PanoramaView @JvmOverloads constructor(
             updateTickers()
         }
 
-    /** Called on the main thread whenever the view direction or zoom changes. */
     var onCameraChanged: ((PanoramaCamera) -> Unit)? = null
 
-    /** A tap that wasn't part of a drag or pinch, in view coordinates. Return true if handled. */
     var onSingleTap: ((x: Float, y: Float) -> Boolean)? = null
 
-    /** Progress of [load]. Always called on the main thread. */
     var onLoadStateChanged: ((PanoramaLoadState) -> Unit)? = null
 
-    /** The current image is on screen for the first time (after [load] or [setPanorama]). */
     var onImageDisplayed: (() -> Unit)? = null
 
-    /** Loading, decoding or GL setup failed. [onLoadStateChanged] reports load failures too. */
     var onError: ((Throwable) -> Unit)? = null
 
-    /** Latest load progress. */
     var loadState: PanoramaLoadState = PanoramaLoadState.Idle
         private set
 
-    /** What [load] was last asked to show, or null if a bitmap was set directly. */
     var source: PanoramaSource? = null
         private set
 
-    /** The bitmap currently handed to the renderer, or null. */
     val panorama: Bitmap? get() = image
 
-    // Camera, in radians; fov is on the longer side of the view.
     private var yaw = 0f
     private var pitch = 0f
     private var fovDeg = config.initialFov
     private var cameraInitialised = false
 
-    /** Heading in degrees, 0 facing the centre of the image, growing as you turn right. */
     val yawDegrees: Float get() = Math.toDegrees(yaw.toDouble()).toFloat()
 
-    /** Tilt in degrees; positive looks up. */
     val pitchDegrees: Float get() = Math.toDegrees(pitch.toDouble()).toFloat()
 
-    /** Field of view in degrees on the view's longer side; smaller is more zoomed in. */
     val fieldOfViewDegrees: Float get() = fovDeg
 
     private var yawVelocity = 0f
@@ -121,23 +94,18 @@ class PanoramaView @JvmOverloads constructor(
     private var loadJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    /** A fling, a camera animation, auto-rotate or gyro steering is under way. */
     val isMoving: Boolean
         get() = yawVelocity != 0f || pitchVelocity != 0f || cameraAnimator?.isRunning == true ||
             autoRotating || (isGyroEnabled && gyroReceiving)
 
-    /** True once the user has dragged, flung or zoomed since the camera was last reset. */
     var hasUserMovedCamera = false
         private set
-
-    // --- Auto-rotate ---------------------------------------------------------------------------
 
     private var autoRotating = false
     private var lastInteractionNanos = 0L
     private var lastAutoFrameNanos = 0L
     private var autoTickerRunning = false
 
-    /** Slowly spins the view while it's idle; any touch pauses it for [PanoramaConfig.autoRotateResumeDelayMs]. */
     var isAutoRotateEnabled = false
         set(value) {
             if (field == value) return
@@ -174,7 +142,6 @@ class PanoramaView @JvmOverloads constructor(
         }
     }
 
-    /** Partial images can't spin all the way round, so they sweep back and forth instead. */
     private var autoDirection = 1f
 
     private fun autoRotateBounce(dt: Float) {
@@ -184,8 +151,6 @@ class PanoramaView @JvmOverloads constructor(
         if (abs(yaw - before) < 1e-5f) autoDirection = -autoDirection
     }
 
-    // --- Gyroscope -----------------------------------------------------------------------------
-
     private var gyro: PanoramaGyroController? = null
     private var gyroReceiving = false
     private var gyroYawOffset = 0f
@@ -194,14 +159,9 @@ class PanoramaView @JvmOverloads constructor(
     private var lastSensorYaw = 0f
     private var lastSensorPitch = 0f
 
-    /** True if the device has a rotation sensor, so [isGyroEnabled] can work. */
     val isGyroSupported: Boolean
         get() = (gyro ?: PanoramaGyroController(context) { _, _ -> }).isAvailable
 
-    /**
-     * Steers the camera by moving the phone. Touching the screen pauses it so you can nudge the
-     * view; it carries on from wherever you left it.
-     */
     var isGyroEnabled = false
         set(value) {
             if (field == value) return
@@ -219,15 +179,12 @@ class PanoramaView @JvmOverloads constructor(
             return
         }
         if (gyroNeedsRebase) {
-            // Continue from where the camera is now instead of jumping to the phone's absolute heading.
             gyroYawOffset = yaw - sensorYaw
             gyroPitchOffset = pitch - sensorPitch
             gyroNeedsRebase = false
         }
         setLook(sensorYaw + gyroYawOffset, sensorPitch + gyroPitchOffset)
     }
-
-    // --- Flings and gestures -------------------------------------------------------------------
 
     private var touching = false
 
@@ -239,7 +196,7 @@ class PanoramaView @JvmOverloads constructor(
             val beforeYaw = yaw
             val beforePitch = pitch
             rotateBy(yawVelocity * dt, pitchVelocity * dt)
-            // Stop an axis that's pressed against an edge.
+
             if (abs(pitch - beforePitch) < 1e-6f && abs(pitchVelocity) > 0f && dt > 0f) pitchVelocity = 0f
             if (abs(yaw - beforeYaw) < 1e-6f && abs(yawVelocity) > 0f && dt > 0f && !imageCoverage.isFullWidth) yawVelocity = 0f
 
@@ -284,7 +241,6 @@ class PanoramaView @JvmOverloads constructor(
             return true
         }
 
-        // onSingleTapUp rather than onSingleTapConfirmed: no double-tap wait before navigating.
         override fun onSingleTapUp(e: MotionEvent): Boolean = onSingleTap?.invoke(e.x, e.y) ?: false
 
         override fun onDoubleTap(e: MotionEvent): Boolean {
@@ -330,7 +286,6 @@ class PanoramaView @JvmOverloads constructor(
             }
 
             override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
-                // The renderer releases the SurfaceTexture on its GL thread once EGL is done with it.
                 renderer?.release(surface)
                 renderer = null
                 return false
@@ -351,20 +306,11 @@ class PanoramaView @JvmOverloads constructor(
         }
     }
 
-    // --- Images --------------------------------------------------------------------------------
-
-    /**
-     * Loads and shows [newSource] without blocking the UI: decoding and downloading happen off
-     * the main thread, and the previous image stays visible (then crossfades) until the new one
-     * is ready. Progress is reported through [onLoadStateChanged]. A second call cancels the
-     * first. Requesting the source that's already requested does nothing; use [reload] to retry.
-     */
     fun load(newSource: PanoramaSource, resetCamera: Boolean = true) {
         if (newSource == source) return
         startLoad(newSource, resetCamera)
     }
 
-    /** Tries the last [load] again, e.g. after a network error. Does nothing if nothing was loaded. */
     fun reload() {
         source?.let { startLoad(it, resetCamera = false) }
     }
@@ -389,14 +335,12 @@ class PanoramaView @JvmOverloads constructor(
         }
     }
 
-    /** Puts the camera back where it was and lets the next image keep it (used when restoring saved state). */
     fun restoreCamera(yawDeg: Float, pitchDeg: Float, fovDeg: Float, moved: Boolean) {
         setCamera(yawDeg, pitchDeg, fovDeg)
         hasUserMovedCamera = moved
         keepRestoredCameraOnce = true
     }
 
-    /** Stops any load in progress and clears the image. */
     fun clear() {
         loadJob?.cancel()
         source = null
@@ -404,15 +348,6 @@ class PanoramaView @JvmOverloads constructor(
         setLoadState(PanoramaLoadState.Idle)
     }
 
-    /**
-     * Shows [bitmap] directly. Hardware bitmaps are copied; a software one is kept by reference
-     * so it can be re-uploaded after the surface is recreated, so don't recycle it while shown.
-     * Pass [resetCamera] = false to swap in a higher-resolution copy without moving the view.
-     * [yawShift] (radians) turns the camera in the same frame the image appears, e.g. to keep
-     * facing the same real-world direction when stepping to a photo with a different heading.
-     * [lookAtYaw], when given, instead points the camera straight at that direction, also in the
-     * first frame, so there is no visible turn.
-     */
     fun setPanorama(bitmap: Bitmap, resetCamera: Boolean, yawShift: Float = 0f, lookAtYaw: Float? = null) {
         loadJob?.cancel()
         source = null
@@ -460,9 +395,6 @@ class PanoramaView @JvmOverloads constructor(
         onLoadStateChanged?.invoke(state)
     }
 
-    // --- Camera control ------------------------------------------------------------------------
-
-    /** Sets heading, tilt and zoom at once, in degrees, without animation. Values are clamped to the allowed range. */
     fun setCamera(yawDeg: Float, pitchDeg: Float, fovDeg: Float = this.fovDeg) {
         stopFling()
         cameraAnimator?.cancel()
@@ -475,10 +407,6 @@ class PanoramaView @JvmOverloads constructor(
         requestRender()
     }
 
-    /**
-     * Looks towards [yawDeg]/[pitchDeg] (degrees) and optionally zooms to [fovDeg]. With
-     * [animate] the camera glides there the short way round; a touch cancels it.
-     */
     fun lookAt(yawDeg: Float, pitchDeg: Float = pitchDegrees, fovDeg: Float? = null, animate: Boolean = true, durationMs: Long = 600L) {
         if (!animate) {
             setCamera(yawDeg, pitchDeg, fovDeg ?: this.fovDeg)
@@ -492,17 +420,14 @@ class PanoramaView @JvmOverloads constructor(
         )
     }
 
-    /** Smoothly turns to look along [targetYaw] (radians), the short way round. A touch cancels it. */
     fun turnTo(targetYaw: Float, durationMs: Long = 600L) {
         animateCameraTo(targetYaw, pitch, fovDeg, durationMs)
     }
 
-    /** Zooms to [fovDeg] (smaller is closer), clamped to the configured limits. */
     fun zoomTo(fovDeg: Float, animate: Boolean = true, durationMs: Long = 300L) {
         if (animate) animateCameraTo(yaw, pitch, fovDeg, durationMs) else setCamera(yawDegrees, pitchDegrees, fovDeg)
     }
 
-    /** Returns to the initial heading, tilt and zoom. */
     fun resetCamera() {
         stopFling()
         cameraAnimator?.cancel()
@@ -515,8 +440,6 @@ class PanoramaView @JvmOverloads constructor(
         applyConstraints()
         requestRender()
     }
-
-    // --- View plumbing -------------------------------------------------------------------------
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -567,7 +490,7 @@ class PanoramaView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        // The vertical FOV depends on the aspect ratio, and so do the zoom and pan limits.
+
         applyConstraints()
         requestRender()
     }
@@ -589,7 +512,6 @@ class PanoramaView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
-    /** Cancels any load in progress and background work; the view can't be reused afterwards. */
     fun release() {
         scope.cancel()
         stopTickers()
@@ -634,8 +556,6 @@ class PanoramaView @JvmOverloads constructor(
         stopAutoTicker()
     }
 
-    // --- Camera maths --------------------------------------------------------------------------
-
     private fun rotateBy(deltaYaw: Float, deltaPitch: Float) {
         yaw += deltaYaw
         pitch += deltaPitch
@@ -656,7 +576,6 @@ class PanoramaView @JvmOverloads constructor(
         requestRender()
     }
 
-    /** Keeps zoom, heading and tilt inside what the config and the image's coverage allow. */
     private fun applyConstraints() {
         val cfg = config
         val minFov = cfg.minFovDeg
@@ -674,7 +593,6 @@ class PanoramaView @JvmOverloads constructor(
         pitch = pitch.coerceIn(-pitchLimit, pitchLimit)
 
         yaw = if (imageCoverage.isFullWidth) {
-            // Wrap to (-pi, pi].
             var y = yaw % twoPi
             if (y > PI) y -= twoPi else if (y <= -PI) y += twoPi
             y
@@ -684,7 +602,6 @@ class PanoramaView @JvmOverloads constructor(
         }
     }
 
-    /** Largest longer-side FOV at which a partial image still fills the view. */
     private fun fovLimitForCoverage(): Float {
         if (width == 0 || height == 0) return config.maxFovDeg
         var tanHalfV = Float.MAX_VALUE
@@ -706,7 +623,6 @@ class PanoramaView @JvmOverloads constructor(
         lastFlingFrameNanos = 0L
     }
 
-    /** Animates yaw (the short way round), pitch and zoom together. */
     private fun animateCameraTo(targetYaw: Float, targetPitch: Float, targetFov: Float, durationMs: Long) {
         stopFling()
         cameraAnimator?.cancel()
@@ -738,14 +654,12 @@ class PanoramaView @JvmOverloads constructor(
         return 2f * atan(tan(v / 2f) * width / height)
     }
 
-    /** Vertical FOV in radians, derived from the longer-side FOV and the view's aspect ratio. */
     private fun verticalFovRad(): Float {
         val fovRad = (fovDeg * PI / 180.0).toFloat()
         if (width == 0 || height == 0 || height >= width) return fovRad
         return 2f * atan(tan(fovRad / 2f) * height / width)
     }
 
-    /** Pixels per radian at the view centre, so drags move the image exactly under the finger. */
     private fun focalLengthPx(): Float = max(height, 1) / 2f / tan(verticalFovRad() / 2f)
 
     private fun currentCamera() = PanoramaCamera(yaw, pitch, verticalFovRad())
@@ -755,8 +669,6 @@ class PanoramaView @JvmOverloads constructor(
         renderer?.requestRender(camera)
         onCameraChanged?.invoke(camera)
     }
-
-    // --- XML attributes ------------------------------------------------------------------------
 
     private fun readAttributes(attrs: AttributeSet?) {
         if (attrs == null) return
@@ -799,9 +711,6 @@ class PanoramaView @JvmOverloads constructor(
         }
     }
 
-    // --- State saving --------------------------------------------------------------------------
-
-    /** Set when state was restored, so the first image shown afterwards keeps the restored camera. */
     private var keepRestoredCameraOnce = false
 
     override fun onSaveInstanceState(): Parcelable {
@@ -836,7 +745,7 @@ class PanoramaView @JvmOverloads constructor(
     }
 
     private companion object {
-        private const val FLING_STOP_SPEED = 0.02f // rad/s
+        private const val FLING_STOP_SPEED = 0.02f
 
         private const val ACTION_TURN_LEFT = 0x7E000000 + 1
         private const val ACTION_TURN_RIGHT = 0x7E000000 + 2

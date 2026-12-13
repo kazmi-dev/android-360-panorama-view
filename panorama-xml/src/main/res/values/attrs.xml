@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <declare-styleable name="PanoramaView">
-        <!-- Image to show: a drawable or raw resource. -->
+
         <attr name="panorama_src" format="reference" />
         <attr name="panorama_initialFov" format="float" />
         <attr name="panorama_minFov" format="float" />
@@ -20,7 +20,7 @@
         <attr name="panorama_autoRotateDelay" format="integer" />
         <attr name="panorama_gyroEnabled" format="boolean" />
         <attr name="panorama_crossfadeDuration" format="integer" />
-        <!-- Set both to override the automatic coverage guess, in degrees. -->
+
         <attr name="panorama_coverageHorizontal" format="float" />
         <attr name="panorama_coverageVertical" format="float" />
     </declare-styleable>

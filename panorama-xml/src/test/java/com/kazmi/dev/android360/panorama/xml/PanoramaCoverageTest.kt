@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PanoramaCoverageTest {
-
     private val twoPi = (2.0 * Math.PI).toFloat()
     private val pi = Math.PI.toFloat()
 
@@ -26,7 +25,7 @@ class PanoramaCoverageTest {
 
     @Test
     fun wideStripWrapsAroundWithSameAngularSize() {
-        val c = PanoramaCoverage.Auto.resolve(8000, 2000) // 4:1
+        val c = PanoramaCoverage.Auto.resolve(8000, 2000)
         assertTrue(c.isFullWidth)
         assertFalse(c.isFullHeight)
         assertEquals(twoPi / 4f, c.verticalRad, 1e-4f)
@@ -34,7 +33,7 @@ class PanoramaCoverageTest {
 
     @Test
     fun ordinaryPhotoIsAFlatPatch() {
-        val c = PanoramaCoverage.Auto.resolve(4000, 3000) // 4:3
+        val c = PanoramaCoverage.Auto.resolve(4000, 3000)
         assertFalse(c.isFullWidth)
         assertFalse(c.isFullHeight)
         assertEquals(Math.toRadians(90.0).toFloat(), c.horizontalRad, 1e-4f)
