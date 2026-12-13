@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "MyPanoramaView"
 include(":app")
-include(":panorama")
+include(":panorama-xml")
+include(":panorama-compose")
